@@ -8,16 +8,23 @@
 
 - **判定入睡**：熄屏 + 持续静止 8 分钟才算睡着（刷手机时屏幕是亮的，不会误判）
 - **从入睡起算**：睡满设定时长才响，不是从躺下算，也不是从现在算
-- **系统闹钟**：走 setAlarmClock，Doze 和省电策略也挡不住
-- **响得够狠**：全屏弹出 + 最大音量 + 循环震动，长按 3 秒才关得掉，也可以「再睡 9 分钟」
-- **记潜伏期**：显示你躺下后多久才睡着，攒几晚就知道自己该几点上床
+- **系统闹钟**：走 `setAlarmClock`，Doze 和省电策略也挡不住
+- **响得够狠**：全屏弹出 + 最大音量播放系统闹铃 + 循环震动；长按圆环 3 秒才关得掉，也可以「再睡 9 分钟」
+- **入睡记录**：每晚自动记下「躺下到睡着」用了多久，保留最近 60 天，可看平均值
 
 ## 下载安装
 
-1. 打开仓库 **Actions** → 最近一次成功的 `build-apk`
-2. 页面底部 **Artifacts** → 下载 `sleepafter-debug.zip`，解压得到 `app-debug.apk`
-3. 传到手机安装（允许「未知来源」）
-4. 升级时直接覆盖安装，设置和记录都保留
+最新版本（这个链接始终指向最近一次构建）：
+
+```
+https://github.com/Knight-0-0/sleep-after/releases/download/latest/app-debug.apk
+```
+
+也可以打开仓库的 **Releases** 页面，在「最新构建」里下载 `app-debug.apk`。
+
+传到手机安装，允许「未知来源」。
+
+> **升级提示**：从旧版本第一次升上来时，因为签名换了，可能提示「应用未安装」，需要先卸载一次。之后所有版本都用仓库里固定的签名（`keystore/`），可以一直覆盖安装，入睡记录不会丢。
 
 ## 首次设置
 
@@ -31,9 +38,10 @@
 ## 使用
 
 1. 睡前把手机**插上充电**，放在床上（枕头边）
-2. 点大数字设置时长（小时 + 分钟，5 分钟一档）
-3. 点「开始守夜」，进入守夜页，看倒计时
-4. 放下手机睡觉，到点响了长按 3 秒关闭
+2. 点大数字设置时长（小时 + 分钟，5 分钟一档，最短 5 分钟）
+3. 点「开始守夜」，进入守夜页；熄屏放下手机就行
+4. 到点响铃：长按圆环 3 秒关闭，或点「再睡 9 分钟」
+5. 想看规律：回主页点「上次入睡潜伏期」那张卡片，进入入睡记录
 
 ## 判定规则
 
@@ -41,21 +49,28 @@
 - 静止时长可调：点「判定入睡」在 5 / 8 / 12 / 15 / 20 分钟之间切换
 - 最多守夜 3 小时，超时静默放弃，不会半夜乱响
 - 深睡翻身会重置计时，所以判定时刻通常略晚于真实入睡——宁可晚判，也不会早响
+- 入睡记录在「判定为睡着」那一刻写入，取消守夜不会产生记录
 
 ## 常见问题
 
 | 现象 | 处理 |
 |---|---|
 | 整夜没反应 | 检查电池白名单和自启动，国产 ROM 是主要原因 |
+| 升级时提示「应用未安装」 | 只在换签名的那一次需要卸载重装，之后不会再出现 |
 | 手表不震 | 小米运动健康里打开通知同步；手机闹钟本身照响，不影响起床 |
 | 想更灵敏 | `SleepWatchService.kt` 里 `STILL_SD` 从 `0.035` 调到 `0.05` |
 | 响得太早或太晚 | 先看守夜页显示的判定时刻，判断是判早了还是判晚了 |
 
 ## 自己编译
 
-需要 JDK 17 + Android SDK 34：
+需要 JDK 17 + Android SDK 34。先由仓库里的证书生成固定签名库（不做这步会退回默认签名，产出的 apk 和线上版本不能互相覆盖）：
 
 ```bash
+openssl pkcs12 -export -in keystore/cert.pem -inkey keystore/key.pem \
+  -name androiddebugkey -passout pass:android \
+  -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 \
+  -out keystore/debug.p12
+
 gradle assembleDebug
 ```
 
@@ -67,12 +82,13 @@ gradle assembleDebug
 app/src/main/java/com/dafeiyu/sleepafter/
 ├── MainActivity.kt        主界面、时长选择、权限引导
 ├── WatchActivity.kt       守夜页（倒计时）
+├── HistoryActivity.kt     入睡记录列表
 ├── SleepWatchService.kt   核心：加速度判定入睡
 ├── AlarmScheduler.kt      系统闹钟封装
-├── AlarmReceiver.kt       到点触发全屏
-├── RingActivity.kt        响铃界面
+├── AlarmReceiver.kt       到点拉起响铃服务（含 AlarmService）
+├── RingActivity.kt        响铃界面 + 长按关闭圆环
 ├── BootReceiver.kt        重启后恢复闹钟
-└── Store.kt               状态持久化
+└── Store.kt               状态与历史持久化
 ```
 
 MIT License
