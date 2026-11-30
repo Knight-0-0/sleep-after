@@ -9,6 +9,11 @@ plugins {
 // 签名一变覆盖安装就会失败，只能卸载重装，而一卸载入睡记录就没了。
 def stableKeystore = rootProject.file("keystore/debug.p12")
 
+// CI 会传 -PappVersionCode / -PappVersionName（带构建号），
+// 本地直接编译则用下面的默认值。这样每次构建的版本号都不同，安装页一眼能看出新旧。
+def appVerCode = (findProperty("appVersionCode") ?: "3").toString().toInteger()
+def appVerName = (findProperty("appVersionName") ?: "0.5").toString()
+
 android {
     namespace 'com.dafeiyu.sleepafter'
     compileSdk 34
@@ -17,8 +22,8 @@ android {
         applicationId "com.dafeiyu.sleepafter"
         minSdk 26
         targetSdk 34
-        versionCode 2
-        versionName "0.4"
+        versionCode appVerCode
+        versionName appVerName
     }
 
     signingConfigs {
