@@ -50,8 +50,12 @@ jobs:
           unzip -q /tmp/gradle.zip -d "$HOME/gradle-home"
           echo "$HOME/gradle-home/gradle-8.7/bin" >> "$GITHUB_PATH"
 
+      # 版本号随构建号递增：安装页会显示 0.5.<构建号>，一眼能看出新旧
       - name: Build debug APK
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: |
+          gradle assembleDebug --no-daemon --stacktrace \
+            -PappVersionCode=${{ github.run_number }} \
+            -PappVersionName=0.5.${{ github.run_number }}
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
