@@ -6,3 +6,6 @@ local.properties
 *.iml
 *.hprof
 .DS_Store
+
+# 由 cert.pem + key.pem 生成，不入库
+keystore/debug.p12
