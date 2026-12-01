@@ -11,8 +11,8 @@ def stableKeystore = rootProject.file("keystore/debug.p12")
 
 // CI 会传 -PappVersionCode / -PappVersionName（带构建号），
 // 本地直接编译则用下面的默认值。这样每次构建的版本号都不同，安装页一眼能看出新旧。
-def appVerCode = (findProperty("appVersionCode") ?: "3").toString().toInteger()
-def appVerName = (findProperty("appVersionName") ?: "0.5").toString()
+def appVerCode = (findProperty("appVersionCode") ?: "34").toString().toInteger()
+def appVerName = (findProperty("appVersionName") ?: "0.6").toString()
 
 android {
     namespace 'com.dafeiyu.sleepafter'
@@ -40,12 +40,17 @@ android {
         debug {
             if (stableKeystore.exists()) {
                 signingConfig signingConfigs.stable
+            } else {
+                logger.warn("[SleepAfter] 没找到 ${stableKeystore}，本次用 Gradle 默认 debug 签名——" +
+                        "这个包和线上版本不能互相覆盖安装。先按 README「自己编译」生成 keystore/debug.p12。")
             }
         }
         release {
             minifyEnabled false
             if (stableKeystore.exists()) {
                 signingConfig signingConfigs.stable
+            } else {
+                logger.warn("[SleepAfter] 没找到 ${stableKeystore}，release 包用默认签名，无法覆盖线上版本。")
             }
         }
     }
