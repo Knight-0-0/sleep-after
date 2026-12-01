@@ -2,6 +2,7 @@ package com.dafeiyu.sleepafter
 
 import android.Manifest
 import android.app.Activity
+import android.app.ActivityOptions
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -15,7 +16,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import android.view.View
-import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.PathInterpolator
 import android.widget.Button
 import android.widget.NumberPicker
 import android.widget.TextView
@@ -29,10 +30,16 @@ class MainActivity : Activity() {
     private val tick = Handler(Looper.getMainLooper())
     private val fmt = SimpleDateFormat("HH:mm", Locale.getDefault())
 
+    /** 首屏用「减速到停」的曲线，而不是匀速淡入 */
+    private val easeOut = PathInterpolator(0.22f, 1f, 0.36f, 1f)
+
     private lateinit var hoursView: TextView
     private lateinit var minsView: TextView
     private lateinit var statusTitle: TextView
     private lateinit var statusDetail: TextView
+    private lateinit var statusBox: View
+    private lateinit var statusArrow: View
+    private lateinit var wakeHint: TextView
     private lateinit var latencyValue: TextView
     private lateinit var latencyCount: TextView
     private lateinit var strictValue: TextView
@@ -56,6 +63,9 @@ class MainActivity : Activity() {
         minsView = findViewById(R.id.targetMins)
         statusTitle = findViewById(R.id.statusTitle)
         statusDetail = findViewById(R.id.statusDetail)
+        statusBox = findViewById(R.id.statusBox)
+        statusArrow = findViewById(R.id.statusArrow)
+        wakeHint = findViewById(R.id.wakeHint)
         latencyValue = findViewById(R.id.latencyValue)
         latencyCount = findViewById(R.id.latencyCount)
         strictValue = findViewById(R.id.strictValue)
@@ -74,6 +84,13 @@ class MainActivity : Activity() {
             startActivity(Intent(this, HistoryActivity::class.java))
             overridePendingTransition(R.anim.slide_up_in, R.anim.hold_out)
         }
+        // 守夜中/待响铃时，这张卡片就是回到计时页的入口
+        statusBox.setOnClickListener {
+            val now = System.currentTimeMillis()
+            val watching = Store.armedAt(this) > 0L && Store.triggerAt(this) == 0L
+            val pending = Store.triggerAt(this) > now
+            if (watching || pending) openWatch()
+        }
 
         armBtn.setOnClickListener { arm() }
         cancelBtn.setOnClickListener { disarm() }
@@ -85,19 +102,47 @@ class MainActivity : Activity() {
         }
 
         startEntrance()
+        startMoonFloat()
     }
 
-    /** 首屏：内容轻轻上浮淡入，而不是"啪"地出现 */
+    /** 首屏：分区错峰上浮，曲线减速收尾，像一层层亮起来 */
     private fun startEntrance() {
-        val content = findViewById<View>(R.id.content)
-        content.alpha = 0f
-        content.translationY = 36f
-        content.animate()
-            .alpha(1f)
-            .translationY(0f)
-            .setDuration(460L)
-            .setInterpolator(AccelerateDecelerateInterpolator())
+        val ids = listOf(
+            R.id.brand, R.id.title, R.id.subtitle,
+            R.id.durationLabel, R.id.durationBox, R.id.hintGroup,
+            R.id.statusBox, R.id.latencyBox, R.id.arm, R.id.cancel, R.id.settingsCard
+        )
+        var index = 0
+        for (id in ids) {
+            val v = findViewById<View>(id) ?: continue
+            if (v.visibility != View.VISIBLE) continue
+            v.alpha = 0f
+            v.translationY = 42f
+            v.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setStartDelay(index * 55L)
+                .setDuration(560L)
+                .setInterpolator(easeOut)
+                .start()
+            index++
+        }
+    }
+
+    private fun startMoonFloat() {
+        val moon = findViewById<View>(R.id.moon) ?: return
+        val glow = findViewById<View>(R.id.moonGlow) ?: return
+        moon.animate()
+            .translationY(-9f)
+            .setDuration(3400L)
+            .setInterpolator(easeOut)
+            .withEndAction {
+                moon.animate().translationY(0f).setDuration(3400L).setInterpolator(easeOut).start()
+            }
             .start()
+        glow.animate().alpha(0.72f).setDuration(3400L).withEndAction {
+            glow.animate().alpha(1f).setDuration(3400L).start()
+        }.start()
     }
 
     override fun onResume() {
@@ -138,6 +183,13 @@ class MainActivity : Activity() {
             Store.setTargetMinutes(this, v)
             dlg.dismiss()
             refresh()
+            // 数字改完轻轻弹一下，确认被接受
+            hoursView.animate().scaleX(1.06f).scaleY(1.06f).setDuration(140L).withEndAction {
+                hoursView.animate().scaleX(1f).scaleY(1f).setDuration(200L).start()
+                minsView.animate().scaleX(1f).scaleY(1f).setDuration(200L).start()
+            }.start()
+            minsView.scaleX = 1.06f
+            minsView.scaleY = 1.06f
         }
         dlg.show()
     }
@@ -148,6 +200,19 @@ class MainActivity : Activity() {
         val next = seq[(seq.indexOf(cur).coerceAtLeast(0) + 1) % seq.size]
         Store.setOnsetStrictMinutes(this, next)
         refresh()
+    }
+
+    /** 主页和守夜页共用一个月亮，转场时它会自己飞过去 */
+    private fun openWatch() {
+        val intent = Intent(this, WatchActivity::class.java)
+        val moon = findViewById<View>(R.id.moon)
+        try {
+            val options = ActivityOptions.makeSceneTransitionAnimation(this, moon, "moon")
+            startActivity(intent, options.toBundle())
+        } catch (t: Throwable) {
+            startActivity(intent)
+            overridePendingTransition(R.anim.slide_up_in, R.anim.hold_out)
+        }
     }
 
     private fun arm() {
@@ -161,8 +226,7 @@ class MainActivity : Activity() {
         Store.setTriggerAt(this, 0L)
         AlarmScheduler.cancel(this)
         SleepWatchService.start(this)
-        startActivity(Intent(this, WatchActivity::class.java))
-        overridePendingTransition(R.anim.slide_up_in, R.anim.hold_out)
+        openWatch()
         refresh()
     }
 
@@ -232,6 +296,17 @@ class MainActivity : Activity() {
                 statusDetail.text = "睡前点一下「开始守夜」，然后放下手机。"
             }
         }
+
+        // 「现在睡着会几点叫我」＝现在 + 判定所需静止时长 + 目标睡眠时长
+        wakeHint.text = when {
+            pending -> "已定闹钟 → ${fmt.format(Date(trigger))} 叫你起床"
+            else -> {
+                val wake = now + Store.onsetStrictMinutes(this) * 60_000L + target * 60_000L
+                "现在睡着 → ${fmt.format(Date(wake))} 叫你起床"
+            }
+        }
+
+        statusArrow.visibility = if (watching || pending) View.VISIBLE else View.GONE
 
         val lat = Store.lastLatencyMin(this)
         val records = Store.history(this)
