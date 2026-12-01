@@ -12,6 +12,8 @@
 - **响得够狠**：全屏弹出 + 最大音量播放系统闹铃 + 循环震动；长按圆环 3 秒才关得掉，也可以「再睡 9 分钟」
 - **入睡记录**：每晚自动记下「躺下到睡着」用了多久，保留最近 60 天，可看平均值
 
+每个版本改了什么，记在 [CHANGELOG.md](CHANGELOG.md)。
+
 ## 下载安装
 
 最新版本（这个链接始终指向最近一次构建）：
@@ -23,6 +25,8 @@ https://github.com/Knight-0-0/sleep-after/releases/download/latest/app-debug.apk
 也可以打开仓库的 **Releases** 页面，在「最新构建」里下载 `app-debug.apk`。
 
 传到手机安装，允许「未知来源」。
+
+> **认版本**：安装页显示的版本号形如 `0.6.34`，末位是构建号，每次推送都会变。看到数字变大就说明拿到了新包；如果一直显示老数字，多半是下到了缓存的旧文件。
 
 > **升级提示**：从旧版本第一次升上来时，因为签名换了，可能提示「应用未安装」，需要先卸载一次。之后所有版本都用仓库里固定的签名（`keystore/`），可以一直覆盖安装，入睡记录不会丢。
 
@@ -88,7 +92,9 @@ app/src/main/java/com/dafeiyu/sleepafter/
 ├── AlarmReceiver.kt       到点拉起响铃服务（含 AlarmService）
 ├── RingActivity.kt        响铃界面 + 长按关闭圆环
 ├── BootReceiver.kt        重启后恢复闹钟
-└── Store.kt               状态与历史持久化
+├── Store.kt               状态与历史持久化
+├── NightSkyView.kt        背景星空（自绘，限帧 20fps）
+└── SleepRingView.kt       守夜页进度环（自绘）
 ```
 
-MIT License
+[MIT License](LICENSE)
