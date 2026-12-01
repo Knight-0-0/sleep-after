@@ -4,7 +4,13 @@
     android:layout_height="match_parent"
     android:background="@drawable/bg_night">
 
+    <com.dafeiyu.sleepafter.NightSkyView
+        android:id="@+id/sky"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
     <View
+        android:id="@+id/moonGlow"
         android:layout_width="300dp"
         android:layout_height="300dp"
         android:layout_gravity="top|end"
@@ -13,6 +19,7 @@
         android:background="@drawable/moon_glow" />
 
     <ImageView
+        android:id="@+id/moon"
         android:layout_width="88dp"
         android:layout_height="88dp"
         android:layout_gravity="top|end"
@@ -20,43 +27,8 @@
         android:layout_marginTop="26dp"
         android:alpha="0.94"
         android:contentDescription="@null"
-        android:src="@drawable/ic_moon" />
-
-    <View
-        android:layout_width="3dp"
-        android:layout_height="3dp"
-        android:layout_gravity="top|start"
-        android:layout_marginStart="66dp"
-        android:layout_marginTop="112dp"
-        android:alpha="0.5"
-        android:background="@drawable/bg_dot" />
-
-    <View
-        android:layout_width="2dp"
-        android:layout_height="2dp"
-        android:layout_gravity="top|start"
-        android:layout_marginStart="128dp"
-        android:layout_marginTop="72dp"
-        android:alpha="0.35"
-        android:background="@drawable/bg_dot" />
-
-    <View
-        android:layout_width="4dp"
-        android:layout_height="4dp"
-        android:layout_gravity="top|end"
-        android:layout_marginEnd="150dp"
-        android:layout_marginTop="150dp"
-        android:alpha="0.28"
-        android:background="@drawable/bg_dot" />
-
-    <View
-        android:layout_width="2dp"
-        android:layout_height="2dp"
-        android:layout_gravity="top|end"
-        android:layout_marginEnd="62dp"
-        android:layout_marginTop="196dp"
-        android:alpha="0.4"
-        android:background="@drawable/bg_dot" />
+        android:src="@drawable/ic_moon"
+        android:transitionName="moon" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -77,6 +49,7 @@
             android:paddingBottom="40dp">
 
             <TextView
+                android:id="@+id/brand"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:letterSpacing="0.34"
@@ -85,6 +58,7 @@
                 android:textSize="10sp" />
 
             <TextView
+                android:id="@+id/title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
@@ -94,6 +68,7 @@
                 android:textSize="27sp" />
 
             <TextView
+                android:id="@+id/subtitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
@@ -103,6 +78,7 @@
                 android:textSize="13sp" />
 
             <TextView
+                android:id="@+id/durationLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="42dp"
@@ -166,40 +142,83 @@
                     android:textSize="14sp" />
             </LinearLayout>
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="2dp"
-                android:text="点击数字修改"
-                android:textColor="@color/accent"
-                android:textSize="11sp" />
-
             <LinearLayout
+                android:id="@+id/hintGroup"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="34dp"
-                android:background="@drawable/bg_card"
-                android:orientation="vertical"
-                android:padding="18dp">
+                android:layout_marginTop="10dp"
+                android:layout_marginStart="2dp"
+                android:orientation="vertical">
 
                 <TextView
-                    android:id="@+id/statusTitle"
+                    android:id="@+id/hintTap"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
-                    android:text="未启动"
+                    android:text="点击数字修改"
                     android:textColor="@color/accent"
-                    android:textSize="16sp" />
+                    android:textSize="11sp" />
 
                 <TextView
-                    android:id="@+id/statusDetail"
-                    android:layout_width="match_parent"
+                    android:id="@+id/wakeHint"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:lineSpacingExtra="3dp"
-                    android:text="睡前点一下「开始守夜」，然后放下手机。"
+                    android:layout_marginTop="8dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="现在睡着 → 07:00 叫你起床"
+                    android:textColor="@color/text"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/statusBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="30dp"
+                android:background="@drawable/bg_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?android:attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="18dp"
+                android:paddingTop="18dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="18dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/statusTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="未启动"
+                        android:textColor="@color/accent"
+                        android:textSize="16sp" />
+
+                    <TextView
+                        android:id="@+id/statusDetail"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:lineSpacingExtra="3dp"
+                        android:text="睡前点一下「开始守夜」，然后放下手机。"
+                        android:textColor="@color/muted"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/statusArrow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="›"
                     android:textColor="@color/muted"
-                    android:textSize="12sp" />
+                    android:textSize="22sp"
+                    android:visibility="gone" />
             </LinearLayout>
 
             <LinearLayout
@@ -289,6 +308,7 @@
                 android:visibility="gone" />
 
             <LinearLayout
+                android:id="@+id/settingsCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="26dp"
@@ -400,15 +420,6 @@
                         android:textSize="13sp" />
                 </LinearLayout>
             </LinearLayout>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:lineSpacingExtra="5dp"
-                android:text="判定规则：只有「屏幕熄灭 + 持续静止」才会计时，躺床上刷手机不会被误判。\n\n整夜没反应时，先检查电池白名单和自启动权限。"
-                android:textColor="@color/muted"
-                android:textSize="11sp" />
         </LinearLayout>
     </ScrollView>
 </FrameLayout>
