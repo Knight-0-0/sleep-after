@@ -49,8 +49,6 @@ android {
             minifyEnabled false
             if (stableKeystore.exists()) {
                 signingConfig signingConfigs.stable
-            } else {
-                logger.warn("[SleepAfter] 没找到 ${stableKeystore}，release 包用默认签名，无法覆盖线上版本。")
             }
         }
     }
