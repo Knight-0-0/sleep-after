@@ -8,8 +8,9 @@ import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.OvershootInterpolator
+import android.view.animation.PathInterpolator
 import android.widget.Button
-import android.widget.ProgressBar
 import android.widget.TextView
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -17,18 +18,19 @@ import java.util.Locale
 
 /**
  * 守夜页：手机放下之后的"陪伴界面"。
- * 月亮缓慢呼吸，中间是倒计时（还没判入睡时显示已等待多久）。
+ * 月亮居中，外面一圈进度环围着它慢慢走完这一晚。
  */
 class WatchActivity : Activity() {
 
     private val tick = Handler(Looper.getMainLooper())
     private val fmt = SimpleDateFormat("HH:mm", Locale.getDefault())
+    private val easeOut = PathInterpolator(0.22f, 1f, 0.36f, 1f)
 
     private lateinit var phase: TextView
     private lateinit var clock: TextView
     private lateinit var mode: TextView
     private lateinit var detail: TextView
-    private lateinit var bar: ProgressBar
+    private lateinit var ring: SleepRingView
 
     private var breathing: AnimatorSet? = null
 
@@ -47,7 +49,7 @@ class WatchActivity : Activity() {
         clock = findViewById(R.id.clock)
         mode = findViewById(R.id.mode)
         detail = findViewById(R.id.detail)
-        bar = findViewById(R.id.bar)
+        ring = findViewById(R.id.ring)
 
         findViewById<Button>(R.id.stopWatch).setOnClickListener {
             SleepWatchService.stop(this)
@@ -80,16 +82,32 @@ class WatchActivity : Activity() {
         }
     }
 
+    /** 圆环先落定，文字再依次浮上来 */
     private fun startEntrance() {
-        val content = findViewById<View>(R.id.watchContent)
-        content.alpha = 0f
-        content.translationY = 40f
-        content.animate()
-            .alpha(1f)
-            .translationY(0f)
-            .setDuration(480L)
-            .setInterpolator(AccelerateDecelerateInterpolator())
+        // 只让圆环弹进来，不动月亮——月亮是共享元素，正在转场飞行中
+        ring.alpha = 0f
+        ring.scaleX = 0.86f
+        ring.scaleY = 0.86f
+        ring.animate()
+            .alpha(1f).scaleX(1f).scaleY(1f)
+            .setDuration(620L)
+            .setInterpolator(OvershootInterpolator(0.7f))
             .start()
+
+        val ids = listOf(R.id.phase, R.id.clock, R.id.mode, R.id.detail, R.id.stopWatch, R.id.watchHint)
+        var index = 0
+        for (id in ids) {
+            val v = findViewById<View>(id) ?: continue
+            v.alpha = 0f
+            v.translationY = 30f
+            v.animate()
+                .alpha(1f).translationY(0f)
+                .setStartDelay(220L + index * 70L)
+                .setDuration(480L)
+                .setInterpolator(easeOut)
+                .start()
+            index++
+        }
     }
 
     override fun onResume() {
@@ -127,14 +145,14 @@ class WatchActivity : Activity() {
             clock.text = hms(remain)
             mode.text = "距离闹钟"
             detail.text = "闹钟 ${fmt.format(Date(trigger))} · 睡满 $target 分钟"
-            bar.progress = (((total - remain) * 100) / total).toInt().coerceIn(0, 100)
+            ring.setProgressAnimated(((total - remain).toFloat() / total).coerceIn(0f, 1f))
         } else if (armed > 0L) {
             val waited = now - armed
             phase.text = "等待入睡"
             clock.text = hms(waited)
             mode.text = "已等待"
             detail.text = "熄屏并静止 ${Store.onsetStrictMinutes(this)} 分钟后开始计时"
-            bar.progress = 0
+            ring.setProgressAnimated(0f)
         } else {
             finish()
             return
