@@ -1,12 +1,25 @@
+// 国内直连 google() 经常超时，本地构建优先走腾讯云镜像；
+// CI（GitHub Actions）不需要镜像，保持官方源优先。
+// 用 CI 环境变量区分，仓库与本地共用这一份配置，不各改各的。
 pluginManagement {
+    def isCi = System.getenv("CI") == "true"
     repositories {
+        if (!isCi) {
+            maven { url 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/' }
+            maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
+        }
         google()
         mavenCentral()
         gradlePluginPortal()
     }
 }
 dependencyResolutionManagement {
+    def isCi = System.getenv("CI") == "true"
     repositories {
+        if (!isCi) {
+            maven { url 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/' }
+            maven { url 'https://maven.aliyun.com/repository/google' }
+        }
         google()
         mavenCentral()
     }
